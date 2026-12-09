@@ -6,6 +6,8 @@ kind: Application
 metadata:
   name: jarvis
   namespace: argocd
+  # Deleting this Application also deletes everything it deployed (namespace jarvis and its cluster roles).
+  finalizers: [resources-finalizer.argocd.argoproj.io]
 spec:
   project: default
   source:
