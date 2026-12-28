@@ -13,6 +13,15 @@
 3. Periodically download an authorized backup to an isolated environment, run `pg_restore --list`, restore to an empty **disposable** PostgreSQL 17 database, and run application-level integrity checks.
 4. Record the backup object identifier, restore date, PostgreSQL version, application/GitOps revision, outcome, and operator. Never publish a dump or secret in Git.
 
+## Upload link (PAR) expiry
+
+The upload PAR is time-limited: the current one **expires 2027-12-28**. After expiry the dump still succeeds, but the uploader logs `OCI upload failed with HTTP 404.`, no new object is stored, and Argo CD reports `cloudops-oci-dev` as `Degraded`. The 30-day lifecycle keeps deleting older backups meanwhile, so renew before this date.
+
+1. Create a new PAR on the backup bucket: access type `AnyObjectWrite`, object prefix `logical/postgres/oci-dev/`, explicit expiry.
+2. Seal the URL with `kubeseal --raw --namespace cloudops --name cloudops-postgres-backup-upload`. It must start with `https://objectstorage.<region>.oraclecloud.com/p/` and end with `/o/`. Delete any plaintext copy.
+3. Update `encryptedParUrl` in `environments/oci-dev/values.yaml` and the expiry date there and here, then perform a controlled sync.
+4. Test it: `kubectl create job <name> --from=cronjob/cloudops-postgres-backup -n cloudops`, then confirm the Job completes.
+
 ## Incident recovery sequence
 
 1. Identify the incident time, latest clean recovery point, tenant/data impact, and compatibility with the intended application image.
